@@ -101,7 +101,13 @@ h1{font:400 clamp(40px,9.5cqw,150px)/.95 Creepster,Impact,fantasy;color:var(--re
 .ctl.door.on{border-color:#ff6b5b}
 .ctl.light.on{border-color:#ffe27a}
 .ctl:disabled{opacity:.3;cursor:not-allowed}
-#bFlashRail{display:none}
+#bFlashRail,#bRepairRail{display:none}
+/* Reparar cámara: se mantiene presionado */
+.repairbtn,.repairrail{background:linear-gradient(#ffb862,#d9822b);color:#2a1606;border-color:#ffd29a}
+.repairbtn.on,.repairrail.on{box-shadow:0 0 0 3px #ffb862,0 0 22px #ff9a2e;filter:brightness(1.1)}
+.repairbtn:disabled,.repairrail:disabled{opacity:.3}
+.rbar{display:block;width:80%;height:6px;border-radius:3px;background:#0005;overflow:hidden}
+.rbar i{display:block;height:100%;width:0;background:#2a1606}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5;font-family:VT323,monospace;color:#f0ead8;text-shadow:0 2px 4px #000}
@@ -151,6 +157,13 @@ h1{font:400 clamp(40px,9.5cqw,150px)/.95 Creepster,Impact,fantasy;color:var(--re
 .cbtn:hover{background:#15402c}
 .cbtn.pressed{filter:brightness(1.4)}
 .cbtn.sel{background:var(--crt);color:#022;border-color:var(--crt)}
+.cbtn.broken{border-color:#ff5b4a;border-style:dashed;color:#ff8a7a;text-decoration:line-through}
+.cbtn.broken.sel{background:#ff5b4a;color:#200}
+#nosignal{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;gap:.4em;padding:1em 1.6em;background:#000d;border:2px solid #ff5b4a;border-radius:8px;font:400 clamp(16px,2cqw,28px)/1 VT323,monospace;color:#ffd7cf;text-align:center;pointer-events:none}
+#nosignal b{font-weight:400;font-size:2em;color:#ff5b4a;letter-spacing:.08em;animation:eyes 1.2s steps(1) infinite}
+#nosignal .bar{width:min(36cqw,320px);height:12px;border:1px solid #ff5b4a;border-radius:3px;overflow:hidden}
+#nosignal .bar i{display:block;height:100%;width:0;background:#ffb862}
+#nosignal small{font-size:.85em;color:#cfc8b6}
 .you{position:absolute;left:50%;top:92%;transform:translate(-50%,-50%);font:400 clamp(12px,1.2cqw,17px)/1 VT323,monospace;color:#fff;background:#b3262f;padding:.15em .5em;border-radius:3px}
 .fnum.pop,#fNum.pop{animation:pop .45s ease-out}
 @keyframes pop{0%{transform:scale(1.8);color:#fff}100%{transform:none}}
@@ -219,9 +232,12 @@ h1{font:400 clamp(40px,9.5cqw,150px)/.95 Creepster,Impact,fantasy;color:var(--re
   .rail .ctl kbd{display:none}
   #game.camsOpen .rail .door,#game.camsOpen .rail .light{opacity:.28}
   #bFlashRail{display:flex;background:linear-gradient(#fff6c9,#d9c67a);color:#2a2410;border-color:#fff8d8}
+  #bRepairRail{display:flex}
+  #bRepairRail:disabled{opacity:.3}
   #bFlashRail:disabled{opacity:.35}
   .fnum{font:400 34px/1 VT323,monospace}
   #flashbox{display:none}
+  #nosignal{left:calc(50% - 17cqw);top:50%}
   .camtoggle{width:26cqw}
   #map{width:34cqw;height:64cqh}
 }

@@ -10,7 +10,7 @@ const View = (() => {
   const coarse = matchMedia('(pointer: coarse)');
   const ui = {};            // caché para no reescribir el HUD cada cuadro
   let glitch = 0;           // intensidad de la estática de cámara
-  let last = performance.now(), staticAt = 0;
+  let last = performance.now(), staticAt = 0, ratchetAt = 0;
 
   /* ---------- Utilidades ---------- */
   function show(id) {
@@ -147,6 +147,29 @@ const View = (() => {
     }
   });
 
+  Game.on('notice', ({ msg }) => { camMsg(msg); SFX.blip(); haptic(10); });
+
+  Game.on('camBroken', ({ cam }) => {
+    const S = Game.S;
+    const watching = S.cams && S.cam === cam;
+    SFX.sparks(watching ? 1 : .35);
+    if (watching) { glitch = 1; camMsg(`¡Se cortó la señal de CAM ${cam}!`); haptic([20, 30, 20]); renderFeed(); }
+  });
+
+  Game.on('camFixed', ({ cam }) => {
+    SFX.fixed();
+    haptic([15, 40, 15]);
+    glitch = .5;
+    camMsg(`CAM ${cam} reparada`);
+    renderFeed();
+  });
+
+  Game.on('repair', ({ on }) => {
+    $('#bRepair').classList.toggle('on', on);
+    $('#bRepairRail').classList.toggle('on', on);
+    if (on) haptic(10);
+  });
+
   Game.on('move', ({ e, from, to, door, side }) => {
     const S = Game.S;
     if (door) {
@@ -267,6 +290,31 @@ const View = (() => {
       const col = u <= 2 ? '#56d36f' : u === 3 ? '#f2c14e' : '#ff5b4a';
       $('#hUse').innerHTML = Array.from({ length: u }, () => `<i style="background:${col}"></i>`).join('');
     });
+    // Cámaras rotas: mapa, «SIN SEÑAL» y botones de reparar
+    const broken = S.cams && Game.isBroken(S.cam);
+    set('broken', Object.keys(S.broken).sort().join(','), list => {
+      const ids = list ? list.split(',') : [];
+      $$('.cbtn').forEach(b => b.classList.toggle('broken', ids.includes(b.dataset.cam)));
+    });
+    set('nosig', broken ? S.cam : 0, cam => {
+      $('#nosignal').classList.toggle('hidden', !cam);
+      if (cam) $('#nsCam').textContent = `CAM ${cam} · ${CAM_NAMES[cam]}`;
+    });
+    if (broken) {
+      const pct = Math.round(S.broken[S.cam] * 100);
+      set('nsPct', pct, p => {
+        $('#nsFill').style.width = p + '%';
+        $('#rFill').style.width = p + '%';
+        $('#nsHint').textContent = S.repairing ? `Reparando… ${p}%` : 'Mantén presionado «Reparar»';
+      });
+    }
+    set('repairOk', `${broken}|${S.out}|${S.repairing}`, () => {
+      $('#bRepair').disabled = !broken || S.out;
+      $('#bRepairRail').disabled = !broken || S.out;
+      if (!broken) $('#rFill').style.width = '0%';
+      delete ui.nsPct;
+    });
+
     set('flash', `${S.flashes}|${S.cams}|${S.out}`, () => {
       const f = S.flashes;
       $('#hFlash').innerHTML = Array.from({ length: FLASHES }, (_, i) => `<i class="${i < f ? '' : 'used'}"></i>`).join('') + 'Flashes';
@@ -282,7 +330,7 @@ const View = (() => {
     if (!S) return;
     const r = ROOMS[S.cam];
     let en = '';
-    if (!S.out) {
+    if (!S.out && !Game.isBroken(S.cam)) {
       for (const e of S.ens) {
         if (Game.atDoor(e) || Game.camOf(e) !== S.cam) continue;
         const [x, y, w] = r.spots[e.id];
@@ -308,6 +356,7 @@ const View = (() => {
   }
 
   function frame(now) {
+    requestAnimationFrame(frame); // primero: un error en render no congela el juego
     // La marca del cuadro puede ser apenas anterior a performance.now(): nunca dt negativo
     const dt = Math.max(0, Math.min(.1, (now - last) / 1000));
     last = now;
@@ -316,16 +365,16 @@ const View = (() => {
       Game.tick(dt);
       glitch = Math.max(0, glitch - dt);
       if (S.running) render();
+      if (S.repairing && now - ratchetAt > 230) { ratchetAt = now; SFX.ratchet(); }
     }
     if (now - staticAt > 66) {
       staticAt = now;
       if (S && S.cams) {
         drawStatic(camStatic);
-        camStatic.style.opacity = (.12 + glitch * .85).toFixed(2);
+        camStatic.style.opacity = Game.isBroken(S.cam) ? '.92' : (.12 + glitch * .85).toFixed(2);
       }
       if ($('#over').classList.contains('on')) drawStatic(overStatic);
     }
-    requestAnimationFrame(frame);
   }
 
   function start() {

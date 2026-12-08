@@ -4,7 +4,7 @@
 /* Escenas de cada cámara (fondo, enemigos, frente). spots[personaje] = [x, y, ancho] */
 const ROOMS = {
   6: {
-    spots: { bigotes: [690, 300, 220] },
+    spots: { bigotes: [690, 300, 220], cebollin: [420, 360, 180], rallado: [940, 330, 200] },
     back: `<rect width="1600" height="900" fill="#1a1216"/>
       <rect x="300" y="110" width="1000" height="520" fill="#121629"/>
       <g fill="#f2e7b8"><circle cx="420" cy="200" r="4"/><circle cx="1180" cy="300" r="3"/><circle cx="560" cy="340" r="3"/><circle cx="1060" cy="180" r="4"/><circle cx="960" cy="400" r="2"/><circle cx="380" cy="460" r="3"/></g>
@@ -23,7 +23,7 @@ const ROOMS = {
       <path d="M0 0 H1600 V90 Q1400 140 1200 90 Q1000 140 800 90 Q600 140 400 90 Q200 140 0 90Z" fill="#82202b"/>`
   },
   5: {
-    spots: { bigotes: [1010, 330, 200] },
+    spots: { bigotes: [1010, 330, 200], cebollin: [700, 380, 160], rallado: [1240, 330, 190] },
     back: `<rect width="1600" height="560" fill="#2b2230"/>
       <rect y="420" width="1600" height="140" fill="#3a1d24"/><rect y="410" width="1600" height="12" fill="#b3262f"/>
       <rect y="560" width="1600" height="340" fill="url(#chk)"/><rect y="560" width="1600" height="340" fill="#000" opacity=".45"/>
@@ -40,7 +40,7 @@ const ROOMS = {
       <ellipse cx="1090" cy="690" rx="64" ry="14" fill="#fff"/><path d="M1060 688 l50 -10 l-10 18z" fill="#e0a33a"/>`
   },
   4: {
-    spots: { bigotes: [420, 210, 230], rallado: [760, 240, 210] },
+    spots: { bigotes: [420, 210, 230], rallado: [760, 240, 210], cebollin: [1130, 420, 160] },
     back: `<rect width="1600" height="900" fill="url(#tile)"/><rect width="1600" height="900" fill="#0d1a17" opacity=".55"/>
       <rect y="640" width="1600" height="260" fill="#3a3a3e"/>
       <rect x="80" y="180" width="200" height="460" fill="#cfd4d6"/><rect x="80" y="380" width="200" height="6" fill="#999"/><rect x="250" y="250" width="10" height="90" fill="#888"/><rect x="250" y="420" width="10" height="90" fill="#888"/>

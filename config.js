@@ -5,20 +5,25 @@ const HOUR = 35;                    // segundos reales por hora de juego (12 AM 
 const FLASHES = 3;                  // flashes por noche
 
 /* Personajes: recorrido de cámaras (al final del recorrido = en la puerta).
-   pan: de qué lado se escuchan sus movimientos con auriculares (-1 izquierda, 1 derecha) */
+   stageRoute: recorrido cuando arrancan desde el escenario (ver DIFFS.fromStage).
+   pan: de qué lado se escuchan sus movimientos con auriculares (-1 izquierda, 1 derecha).
+   breakMul: cuánto más (o menos) que el resto rompe las cámaras por las que pasa */
 const CHARS = {
-  bigotes:  { name: 'Bigotes',  route: [6, 5, 4, 3, 2, 1], side: null, moveMul: 1,    atkMul: 1,   pitch: 1,   pan: 0,
+  bigotes:  { name: 'Bigotes',  route: [6, 5, 4, 3, 2, 1], stageRoute: [6, 5, 4, 3, 2, 1], breakMul: 1,   side: null, moveMul: 1,    atkMul: 1,   pitch: 1,   pan: 0,
               intro: 'Bigotes, el chef, recorre todo el local desde el escenario (CAM 6) y puede llegar por cualquiera de las dos puertas.' },
-  cebollin: { name: 'Cebollín', route: [3, 7],             side: 'L',  moveMul: 1.25, atkMul: 1.1, pitch: .75, pan: -.55, shadow: true,
+  cebollin: { name: 'Cebollín', route: [3, 7],             stageRoute: [6, 5, 4, 3, 7],    breakMul: .7,  side: 'L',  moveMul: 1.25, atkMul: 1.1, pitch: .75, pan: -.55, shadow: true,
               intro: 'Cebollín se arrastra desde el depósito por el conducto (CAM 7) y sale por la puerta izquierda. En cámara casi no se ve: busca sus ojos.' },
-  rallado:  { name: 'Rallado',  route: [4, 2, 1],          side: 'R',  moveMul: .75,  atkMul: .8,  pitch: 1.35, pan: .55,
+  rallado:  { name: 'Rallado',  route: [4, 2, 1],          stageRoute: [6, 5, 4, 2, 1],    breakMul: 1.6, side: 'R',  moveMul: .75,  atkMul: .8,  pitch: 1.35, pan: .55,
               intro: 'Rallado sale de la cocina y corre por el pasillo de servicio hasta la puerta derecha. Es el más rápido y el que menos espera.' },
 };
 
 /* Dificultades. Cada arreglo tiene un valor por noche [1, 2, 3].
    ai: 0–20 (0 = no aparece) · attack: [mín, máx] segundos en la puerta antes de entrar
    retreat: [mín, máx] cámaras que retrocede al chocar con la puerta cerrada
-   flashBack: [mín, máx] cámaras que retrocede con un flash · jitter: aleatoriedad del ritmo de movimiento */
+   flashBack: [mín, máx] cámaras que retrocede con un flash · jitter: aleatoriedad del ritmo de movimiento
+   fromStage: si esa noche los tres arrancan en el escenario (CAM 6); el flash y los rebotes pueden devolverlos hasta ahí
+   camBreak.chance: probabilidad de que un animatrónico rompa la cámara a la que llega (por noche)
+   camBreak.repair: segundos manteniendo «Reparar» para arreglarla · camBreak.max: cámaras rotas a la vez */
 const DIFFS = {
   facil: {
     label: 'Fácil',
@@ -26,6 +31,8 @@ const DIFFS = {
     bonus: [0, .5, 1], move: [5, 4.6, 4.2], drain: [1, 1.15, 1.3],
     attack: [[7, 7], [5.5, 5.5], [4.5, 4.5]],
     retreat: [4, 5], flashBack: [1, 1], jitter: .2,
+    fromStage: [false, false, false],
+    camBreak: { chance: [.06, .08, .1], repair: 2.5, max: 2 },
   },
   normal: {
     label: 'Normal',
@@ -33,6 +40,8 @@ const DIFFS = {
     bonus: [.5, .75, 1], move: [4.6, 4.3, 4], drain: [1.7, 1.8, 1.9],
     attack: [[6, 6], [5, 5], [4, 4]],
     retreat: [3, 5], flashBack: [1, 1], jitter: .25,
+    fromStage: [false, false, true],
+    camBreak: { chance: [.1, .13, .16], repair: 3, max: 3 },
   },
   dificil: {
     label: 'Difícil',
@@ -40,6 +49,8 @@ const DIFFS = {
     bonus: [.75, 1, 1], move: [4.2, 3.9, 3.6], drain: [1.8, 1.9, 2.0],
     attack: [[2.5, 7], [2.2, 6], [2, 5]],
     retreat: [1, 6], flashBack: [1, 3], jitter: .5,
+    fromStage: [false, false, true],
+    camBreak: { chance: [.14, .18, .22], repair: 3.5, max: 3 },
   },
 };
 
@@ -48,6 +59,8 @@ const NIGHT_MSG = [
   'Anoche te fue bien. Hoy están más inquietos: se mueven más rápido y esperan menos en la puerta.',
   'Última noche de la semana. No dejan de mirar hacia la oficina. Escucha los pasos, gasta bien los flashes y aguanta hasta las 6.',
 ];
+const STAGE_NOTE = 'Esta noche los tres arrancan juntos desde el escenario (CAM 6), y el flash puede devolverlos hasta ahí.';
+const BREAK_NOTE = 'Al pasar, a veces rompen la cámara donde están y solo verás estática. Mírala y mantén presionado «Reparar» (o la tecla R) hasta que vuelva la señal.';
 const HARD_NOTE = 'Dificultad Difícil: nadie sabe cuánto esperan en la puerta ni hasta dónde retroceden, y cada flash los empuja entre 1 y 3 cámaras.';
 
 const CAM_NAMES = { 6: 'Escenario', 5: 'Comedor', 4: 'Cocina', 3: 'Depósito', 2: 'Pasillo principal', 1: 'Entrada a la oficina', 7: 'Conducto de ventilación' };

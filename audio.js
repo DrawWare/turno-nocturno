@@ -127,6 +127,21 @@ const SFX = (() => {
       tone('square', 1900, t + .18, .001, .12, .04);
     }),
     blip: safe(t => hiss(t, 'highpass', 1800, .003, .2, .09)),
+    // Cámara rota: chispazos eléctricos
+    sparks: safe((t, v = 1) => {
+      for (let i = 0; i < 6; i++) hiss(t + Math.random() * .45, 'highpass', 2500 + Math.random() * 3000, .002, .3 * v, .04 + Math.random() * .06);
+      tone('sawtooth', 60, t, .01, .12 * v, .5, { to: 40 });
+    }),
+    // Reparando: golpe de trinquete
+    ratchet: safe(t => {
+      tone('square', 2100 + Math.random() * 300, t, .001, .05, .025);
+      hiss(t, 'bandpass', 3500, .001, .12, .03, { q: 4 });
+    }),
+    // Señal de vuelta
+    fixed: safe(t => {
+      tone('square', 880, t, .005, .07, .1);
+      tone('square', 1320, t + .11, .005, .07, .16);
+    }),
     click: safe(t => tone('square', 1000, t, .002, .04, .04)),
     sting: safe(t => {
       tone('sawtooth', 92, t, .02, .2, 1.1);

@@ -1,8 +1,8 @@
 'use strict';
 /* Turno Nocturno · Lógica: estado, enemigos, energía y reloj.
    No toca el DOM ni el audio: avisa lo que pasa con Game.on(evento, fn).
-   Eventos: nightStart, door, light, cams, camSelect, flash, move, bang,
-            powerOut, outPhase, death, win, pause */
+   Eventos: nightStart, door, light, cams, camSelect, flash, notice, move, bang,
+            camBroken, camFixed, repair, powerOut, outPhase, death, win, pause */
 
 const Game = (() => {
   const L = {};
@@ -11,8 +11,9 @@ const Game = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
-  const doorIdx = e => e.c.route.length;   // posición "en la puerta"
-  const camOf = e => e.c.route[e.pos];     // cámara actual (undefined si está en la puerta)
+  const doorIdx = e => e.route.length;     // posición "en la puerta"
+  const camOf = e => e.route[e.pos];       // cámara actual (undefined si está en la puerta)
+  const isBroken = cam => !!S && S.broken[cam] !== undefined;
   const atDoor = e => e.pos === doorIdx(e);
 
   let S = null;            // estado de la noche en curso
@@ -35,6 +36,8 @@ const Game = (() => {
       const ai = D.ai[id];
       if (ai[n - 1] > 0 && (n === 1 || ai[n - 2] === 0)) parts.push(CHARS[id].intro);
     }
+    if (D.fromStage[n - 1]) parts.push(STAGE_NOTE);
+    if (n === 1) parts.push(BREAK_NOTE);
     if (diff === 'dificil' && n === 1) parts.push(HARD_NOTE);
     return parts;
   }
@@ -46,8 +49,13 @@ const Game = (() => {
       night: n, diff, D, i, t: 0, power: 100,
       doorL: false, doorR: false, light: null, cams: false, cam: 6, flashes: FLASHES,
       ens: Object.keys(CHARS)
-        .map(id => ({ id, c: CHARS[id], ai: D.ai[id][i], pos: 0, side: null, move: D.move[i] * CHARS[id].moveMul, atk: 0, seen: false }))
+        .map(id => ({
+          id, c: CHARS[id], ai: D.ai[id][i], pos: 0, side: null, move: D.move[i] * CHARS[id].moveMul, atk: 0, seen: false,
+          route: D.fromStage[i] ? CHARS[id].stageRoute : CHARS[id].route,
+        }))
         .filter(e => e.ai > 0),
+      broken: {},          // cámara -> progreso de reparación (0..1)
+      repairing: false,    // el jugador mantiene «Reparar»
       out: false, outPhase: 0, outT: 0, running: true, paused: false, over: false,
     };
     emit('nightStart', S);
@@ -59,6 +67,7 @@ const Game = (() => {
     if (!S || !S.running || S.paused) return;
     S.paused = true;
     if (S.light) { S.light = null; emit('light', { side: null }); }
+    setRepair(false);
     emit('pause', true);
   }
 
@@ -87,13 +96,24 @@ const Game = (() => {
     if (!live() || S.out) return;
     S.cams = !S.cams;
     if (S.cams && S.light) { S.light = null; emit('light', { side: null }); }
+    if (!S.cams) setRepair(false);
     emit('cams', { open: S.cams });
   }
 
   function selectCam(id) {
     if (!live() || !S.cams || S.cam === id || !CAM_NAMES[id]) return;
     S.cam = id;
+    setRepair(false);
     emit('camSelect', { cam: id });
+  }
+
+  /* Reparar: solo avanza mientras se mantiene presionado mirando la cámara rota */
+  function setRepair(on) {
+    if (!S) return;
+    on = !!on && live() && S.cams && !S.out && isBroken(S.cam);
+    if (S.repairing === on) return;
+    S.repairing = on;
+    emit('repair', { on });
   }
   const CAM_ORDER = [1, 2, 3, 4, 5, 6, 7];
   function stepCam(dir) {
@@ -104,6 +124,7 @@ const Game = (() => {
 
   function flash() {
     if (!live() || !S.cams || S.out || S.flashes <= 0) return;
+    if (isBroken(S.cam)) { emit('notice', { msg: 'La cámara está rota: repárala antes de usar el flash' }); return; }
     S.flashes--;
     const here = S.ens.filter(e => !atDoor(e) && camOf(e) === S.cam);
     if (!here.length) { emit('flash', { hit: false, msg: 'El flash no encontró nada…' }); return; }
@@ -127,7 +148,7 @@ const Game = (() => {
       e.move = D.move[S.i] * e.c.moveMul * rnd(1 - D.jitter, 1 + D.jitter);
       const hour = Math.floor(S.t / HOUR);
       let chance = (e.ai + hour * D.bonus[S.i]) / 20;
-      if (S.cams && S.cam === camOf(e)) chance *= .5;   // le cuesta moverse si lo miras
+      if (S.cams && S.cam === camOf(e) && !isBroken(S.cam)) chance *= .5;   // le cuesta moverse si lo miras
       if (Math.random() < chance) advance(e);
     } else {
       e.atk -= dt;
@@ -145,6 +166,17 @@ const Game = (() => {
       e.seen = false;
     }
     emit('move', { e, from, to: atDoor(e) ? null : camOf(e), door: atDoor(e), side: e.side });
+    if (!atDoor(e)) maybeBreak(e, camOf(e));
+  }
+
+  /* A veces rompen la cámara a la que llegan: desde ahí solo se ve estática */
+  function maybeBreak(e, cam) {
+    const B = S.D.camBreak;
+    if (isBroken(cam) || Object.keys(S.broken).length >= B.max) return;
+    if (Math.random() >= B.chance[S.i] * e.c.breakMul) return;
+    S.broken[cam] = 0;
+    if (S.cam === cam) setRepair(false);
+    emit('camBroken', { cam, by: e });
   }
 
   function resolveAttack(e) {
@@ -159,7 +191,7 @@ const Game = (() => {
   }
 
   /* ---------- Reloj y energía ---------- */
-  const usage = () => 1 + (S.doorL ? 1 : 0) + (S.doorR ? 1 : 0) + (S.light ? 1 : 0) + (S.cams ? 1 : 0);
+  const usage = () => 1 + (S.doorL ? 1 : 0) + (S.doorR ? 1 : 0) + (S.light ? 1 : 0) + (S.cams ? 1 : 0) + (S.repairing ? 1 : 0);
 
   function tick(dt) {
     if (!live()) return;
@@ -168,6 +200,17 @@ const Game = (() => {
     if (!S.out) {
       S.power -= .11 * usage() * S.D.drain[S.i] * dt;
       if (S.power <= 0) { S.power = 0; powerOut(); return; }
+      if (S.repairing) {
+        if (!isBroken(S.cam)) setRepair(false);
+        else {
+          S.broken[S.cam] += dt / S.D.camBreak.repair;
+          if (S.broken[S.cam] >= 1) {
+            delete S.broken[S.cam];
+            setRepair(false);
+            emit('camFixed', { cam: S.cam });
+          }
+        }
+      }
       for (const e of S.ens) { updateEnemy(e, dt); if (!S.running) return; }
     } else {
       S.outT -= dt;
@@ -180,6 +223,7 @@ const Game = (() => {
 
   function powerOut() {
     const hadDoor = S.doorL || S.doorR;
+    setRepair(false);
     S.out = true; S.outPhase = 0; S.outT = 3 + Math.random() * 5;
     S.doorL = S.doorR = false; S.light = null; S.cams = false;
     emit('powerOut', { hadDoor });
@@ -219,8 +263,8 @@ const Game = (() => {
 
   return {
     on, setDiff, introText, startNight, stop, pause, resume, tick,
-    toggleDoor, setLight, toggleLight, toggleCams, selectCam, stepCam, flash,
-    usage, timeLabel, doorIdx, camOf, atDoor,
+    toggleDoor, setLight, toggleLight, toggleCams, selectCam, stepCam, flash, setRepair,
+    usage, timeLabel, doorIdx, camOf, atDoor, isBroken,
     get S() { return S; }, get diff() { return diff; }, get night() { return night; },
   };
 })();

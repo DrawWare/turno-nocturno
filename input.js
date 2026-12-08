@@ -2,7 +2,8 @@
 /* Turno Nocturno · Entrada: teclado, mouse y toque llaman a las mismas acciones de Game.
    - Botones del juego: pointerdown (sin el retardo del click), varios dedos a la vez.
    - Luz: con el dedo se mantiene presionada; con mouse o Q/E se alterna.
-   - Deslizar: arriba abre cámaras, abajo las cierra, izquierda/derecha cambia de cámara. */
+   - Deslizar: arriba abre cámaras, abajo las cierra, izquierda/derecha cambia de cámara.
+   - Reparar: se mantiene presionado (dedo, mouse o tecla R). */
 
 (() => {
   /* ---------- Menús: click (es el gesto que habilita audio y pantalla completa) ---------- */
@@ -67,6 +68,19 @@
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, release));
   }
 
+  /* Reparar: se mantiene presionado con dedo, mouse o tecla R; al soltar se detiene */
+  for (const id of ['#bRepair', '#bRepairRail']) {
+    const el = $(id);
+    let holder = null;
+    press(el, ev => { holder = ev.pointerId; Game.setRepair(true); });
+    const release = ev => {
+      if (holder !== ev.pointerId) return;
+      holder = null;
+      Game.setRepair(false);
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, release));
+  }
+
   /* ---------- Deslizamientos sobre la escena (solo toque) ---------- */
   const play = $('#play');
   const swipes = new Map();
@@ -99,7 +113,8 @@
     if (S.paused) return;
     if (k === ' ') { ev.preventDefault(); Game.toggleCams(); return; }
     if (S.cams) {
-      if (k >= '1' && k <= '7') Game.selectCam(+k);
+      if (k === 'r') Game.setRepair(true);
+      else if (k >= '1' && k <= '7') Game.selectCam(+k);
       else if (k === 'f') Game.flash();
       else if (k === 'arrowright') Game.stepCam(1);
       else if (k === 'arrowleft') Game.stepCam(-1);
@@ -111,7 +126,11 @@
     }
   });
   // Evita que el espacio "presione" el botón con foco además de alternar cámaras
-  document.addEventListener('keyup', ev => { if (ev.key === ' ' && Game.S && Game.S.running) ev.preventDefault(); });
+  document.addEventListener('keyup', ev => {
+    if (ev.key === ' ' && Game.S && Game.S.running) ev.preventDefault();
+    if (ev.key.toLowerCase() === 'r') Game.setRepair(false);
+  });
+  window.addEventListener('blur', () => Game.setRepair(false));
 
   /* ---------- Gestos del navegador y del sistema ---------- */
   $('#game').addEventListener('contextmenu', ev => ev.preventDefault());
