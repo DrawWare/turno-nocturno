@@ -78,6 +78,12 @@ const View = (() => {
     $('#bBegin').focus({ preventScroll: true });
   }
 
+  function goHelp() {
+    show('help');
+    $('#guide').scrollTop = 0;
+    $('#bHelpBack').focus({ preventScroll: true });
+  }
+
   function showVictory() {
     const E = ENDINGS[Game.S.diff];
     $('#winTitle').textContent = E.title;
@@ -382,5 +388,5 @@ const View = (() => {
     requestAnimationFrame(frame);
   }
 
-  return { goTitle, goIntro, showVictory, toggleFullscreen, autoFullscreen, coarse, start };
+  return { goTitle, goIntro, goHelp, showVictory, toggleFullscreen, autoFullscreen, coarse, start };
 })();

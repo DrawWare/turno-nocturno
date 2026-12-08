@@ -184,6 +184,7 @@
         <div class="row start">
           <button id="bStart" class="btn primary">Comenzar noche 1</button>
           <button id="bCont" class="btn hidden">Continuar noche 2</button>
+          <button id="bHelp" class="btn">Cómo jugar</button>
         </div>
         <ul class="keys">
           <li><kbd>A</kbd> / <kbd>D</kbd> Puertas</li>
@@ -197,6 +198,78 @@
       </div>
       <svg class="peek" viewBox="0 0 200 320" aria-hidden="true"><use href="#bigotes"/></svg>
     </div>
+  </section>
+
+  <!-- ===== Cómo jugar ===== -->
+  <section id="help" class="screen" aria-labelledby="helpTitle">
+    <article class="guide" id="guide">
+      <h2 id="helpTitle">Cómo jugar</h2>
+      <p class="lead">Cuidas la Pizzería Medianoche de <b>12 AM a 6 AM</b> (unos 3,5 minutos por noche) durante <b>tres noches</b>. No puedes salir de la oficina: tienes dos puertas, dos luces, las cámaras y 3 flashes. <b>Todo gasta energía</b>.</p>
+
+      <h3>Controles</h3>
+      <table class="ctrls">
+        <thead><tr><th>Acción</th><th>PC</th><th>Celular</th></tr></thead>
+        <tbody>
+          <tr><td>Cerrar o abrir una puerta</td><td><kbd>A</kbd> / <kbd>D</kbd></td><td>Botón <b>Puerta</b> de cada costado</td></tr>
+          <tr><td>Luz del pasillo</td><td><kbd>Q</kbd> / <kbd>E</kbd> (prende y apaga)</td><td>Mantener <b>Luz</b></td></tr>
+          <tr><td>Abrir o cerrar cámaras</td><td><kbd>Espacio</kbd></td><td>Botón <b>Cámaras</b> o deslizar arriba / abajo</td></tr>
+          <tr><td>Cambiar de cámara</td><td><kbd>1</kbd>–<kbd>7</kbd>, flechas o clic en el mapa</td><td>Tocar el mapa o deslizar a los lados</td></tr>
+          <tr><td>Flash</td><td><kbd>F</kbd></td><td>Botón <b>Flash</b> (derecha)</td></tr>
+          <tr><td>Reparar una cámara</td><td>Mantener <kbd>R</kbd></td><td>Mantener <b>Reparar</b> (izquierda)</td></tr>
+          <tr><td>Pausa</td><td><kbd>P</kbd> / <kbd>Esc</kbd></td><td>Botón de pausa arriba</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Los animatrónicos</h3>
+      <div class="cards">
+        <div class="card">
+          <svg viewBox="35 8 130 130" aria-hidden="true"><use href="#bigotes" width="200" height="320"/></svg>
+          <div><h4>Bigotes</h4>
+          <p class="route">CAM 6 → 5 → 4 → 3 → 2 → 1 → <b>cualquier puerta</b></p>
+          <p>El chef. Recorre todo el local y llega por la izquierda o por la derecha: usa la luz para saber de qué lado está. En la puerta se lo oye <b>respirar</b>.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="35 8 130 130" aria-hidden="true"><use href="#cebollin" width="200" height="320"/><use href="#cebollinEyes" width="200" height="320"/></svg>
+          <div><h4>Cebollín</h4>
+          <p class="route">CAM 3 → 7 (conducto) → <b>puerta izquierda</b></p>
+          <p>Casi no se ve en cámara: busca <b>dos ojos</b> en la oscuridad. Se mueve por las sombras y <b>susurra</b>.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="35 8 130 130" aria-hidden="true"><use href="#rallado" width="200" height="320"/></svg>
+          <div><h4>Rallado</h4>
+          <p class="route">CAM 4 → 2 → 1 → <b>puerta derecha</b></p>
+          <p>El más agresivo: espera menos en la puerta y es el que más cámaras rompe. Se lo oye <b>raspar</b>.</p></div>
+        </div>
+      </div>
+      <p class="note">Cuándo aparecen: en <b>Fácil</b>, Bigotes desde la noche 1, Cebollín desde la 2 y Rallado en la 3. En <b>Normal</b>, Rallado se suma en la noche 2. En <b>Difícil</b> están los tres desde el principio. En la noche 3 de Normal y Difícil los tres salen juntos del escenario (CAM 6).</p>
+
+      <h3>Cómo funciona</h3>
+      <ul class="rules">
+        <li><b>Energía.</b> Cada cosa encendida suma una barra de <b>Uso</b>: cada puerta cerrada, la luz, las cámaras y reparar. Con más barras, la energía baja más rápido. Si llega a 0 %, las puertas se abren, todo se apaga… y alguien viene a buscarte.</li>
+        <li><b>Puertas.</b> Cuando un animatrónico llega a una puerta, espera unos segundos y entra. Si la puerta está cerrada, golpea y vuelve varias cámaras atrás.</li>
+        <li><b>Luces.</b> Muestran quién está en la puerta. Con la puerta cerrada no se ve nada.</li>
+        <li><b>Con las cámaras abiertas</b> no puedes usar las puertas ni las luces.</li>
+        <li><b>Mirar frena.</b> A un animatrónico que estás viendo en cámara le cuesta el doble moverse.</li>
+        <li><b>Flash.</b> Tienes 3 por noche. El animatrónico que esté en la cámara que miras retrocede 1 cámara (en Difícil, de 1 a 3). Si la cámara está vacía, el flash se gasta igual. No sirve si ya está en la puerta o en el principio de su recorrido.</li>
+        <li><b>Cámaras rotas.</b> A veces rompen la cámara a la que llegan: solo se ve estática y el flash no funciona ahí. Mantén <b>Reparar</b> mirando esa cámara. Si sueltas, no pierdes lo avanzado, pero reparar gasta energía.</li>
+      </ul>
+
+      <h3>Estrategias para ganar</h3>
+      <ol class="tips">
+        <li><b>Usa auriculares.</b> Los pasos se oyen del lado de donde vienen y más fuerte cuanto más cerca están. Una respiración, un susurro o un raspado fuerte a un costado quiere decir que alguien llegó a esa puerta.</li>
+        <li><b>No dejes las puertas cerradas todo el tiempo.</b> Así te quedas sin energía antes de las 6. Ciérralas cuando alguien llegue y ábrelas cuando se vaya.</li>
+        <li><b>Sigue una ronda corta:</b> mira las cámaras cercanas (CAM 1, 2 y 7), cierra las cámaras y prende un momento la luz de cada puerta. Las cámaras lejanas (4, 5 y 6) importan menos.</li>
+        <li><b>Cebollín siempre viene por la izquierda y Rallado siempre por la derecha.</b> Solo con Bigotes tienes que mirar con la luz.</li>
+        <li><b>Cierra las cámaras antes de reaccionar.</b> Si escuchas a alguien en la puerta con las cámaras abiertas, ciérralas primero: con ellas abiertas no puedes cerrar la puerta.</li>
+        <li><b>Después de un golpe, ese animatrónico se fue.</b> Puedes abrir esa puerta para ahorrar energía, pero revisa antes con la luz si había otro cerca.</li>
+        <li><b>Guarda los flashes para emergencias:</b> alguien en CAM 1, 2 o 7 cuando ya te queda poca energía. No los gastes en cámaras vacías ni en el escenario.</li>
+        <li><b>Repara solo lo que te sirve.</b> Una cámara rota cerca de la oficina (1, 2, 3 o 7) vale la pena; una en el escenario puede esperar.</li>
+        <li><b>Mira tu barra de Uso.</b> Con 3 barras o más la energía se va rápido. Si a las 4 o 5 AM te sobra energía, puedes cerrar con más tranquilidad.</li>
+        <li><b>En Difícil, cierra apenas escuches que llegó:</b> el tiempo que esperan en la puerta es impredecible y a veces entran casi enseguida.</li>
+      </ol>
+
+      <div class="cta"><button id="bHelpBack" class="btn primary">Volver al menú</button></div>
+    </article>
   </section>
 
   <!-- ===== Intro de noche ===== -->

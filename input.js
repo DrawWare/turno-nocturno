@@ -13,6 +13,8 @@
   click('#bCont', () => { SFX.click(); View.autoFullscreen(); View.goIntro(Game.night); });
   click('#bBegin', ev => { View.autoFullscreen(); Game.startNight(+ev.currentTarget.dataset.night || 1); });
   click('#bRetry', ev => { View.autoFullscreen(); Game.startNight(+ev.currentTarget.dataset.night || 1); });
+  click('#bHelp', () => { SFX.click(); View.goHelp(); });
+  click('#bHelpBack', () => { SFX.click(); View.goTitle(); });
   click('#bMenu', () => View.goTitle());
   click('#bWinMenu', () => View.goTitle());
   click('#bNext', ev => {
@@ -106,6 +108,7 @@
 
   /* ---------- Teclado ---------- */
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && $('#help').classList.contains('on')) { View.goTitle(); return; }
     const S = Game.S;
     if (ev.repeat || !S || !S.running) return;
     const k = ev.key.toLowerCase();
